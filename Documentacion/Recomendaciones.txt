@@ -1,0 +1,10 @@
+Hallazgos y Conclusiones Clave
+
+Segmentación por Ciudad: Los datos de clientes varían significativamente entre ciudades, lo que subraya la importancia de una estrategia de marketing localizada.
+
+Relación Ingresos-Gasto: Se encontró una correlación directa entre los ingresos mensuales y el gasto promedio en comida, lo que indica que los clientes con mayor poder adquisitivo tienden a gastar más.
+
+Consumo de Licor: Los clientes que consumen licor tienen, en promedio, ingresos más altos y un mayor gasto en comida, lo que los convierte en un segmento de alto valor para negocios que ofrezcan bebidas alcohólicas.
+
+Distribución de Preferencias: Las preferencias alimenticias varían por ciudad, con algunas localidades mostrando una mayor inclinación hacia ciertos tipos de comida.
+
