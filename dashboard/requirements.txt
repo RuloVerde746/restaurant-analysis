@@ -1,0 +1,24 @@
+# Dashboard Requirements
+streamlit>=1.29.0
+plotly>=5.17.0
+streamlit-extras>=0.3.0
+
+# Core dependencies (heredados del proyecto principal)
+pandas>=1.5.0
+numpy>=1.21.0
+matplotlib>=3.5.0
+seaborn>=0.11.0
+
+# Environment and configuration
+python-dotenv>=0.19.0
+
+# Machine Learning
+scikit-learn>=1.1.0
+scipy>=1.9.0
+
+# Data processing
+tqdm>=4.64.0
+
+# Optional: For advanced features
+altair>=5.0.0
+bokeh>=3.0.0
