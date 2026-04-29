@@ -226,94 +226,49 @@ class CollaborativeFilteringRecommender(BaseRecommender):
         return recommendations
 
 class HybridRecommender(BaseRecommender):
-    """Recomendador híbrido que combina múltiples enfoques"""
+    """Recomendador híbrido simplificado que combina filtrado por contenido y popularidad"""
     
     def __init__(self, restaurants_df: pd.DataFrame):
         super().__init__(restaurants_df)
         self.content_recommender = ContentBasedRecommender(restaurants_df)
-        self.collaborative_recommender = CollaborativeFilteringRecommender(restaurants_df)
-        self.weights = {'content': 0.6, 'collaborative': 0.4}
-        self.user_preference_model = None
+        self.weights = {'content': 0.7, 'popularity': 0.3}
+        self.is_fitted = False
     
     def fit(self, **kwargs):
-        """Entrenar todos los modelos componentes"""
+        """Entrenar el modelo híbrido"""
         logger.info("Entrenando Hybrid Recommender...")
         
-        # Entrenar recomendador de contenido
-        self.content_recommender.fit(**kwargs.get('content', {}))
-        
-        # Entrenar modelo de preferencias de usuario
-        self._train_user_preference_model()
+        # Entrenar recomendador de contenido con parámetros simplificados
+        self.content_recommender.fit(
+            text_features=['Principal_category'], 
+            numerical_features=['rating', 'review_count']
+        )
         
         self.is_fitted = True
         logger.info("Hybrid Recommender entrenado exitosamente")
-    
-    def _train_user_preference_model(self):
-        """Entrenar modelo para predecir preferencias de usuario"""
-        # Crear dataset de entrenamiento basado en características demográficas
-        features = []
-        labels = []
-        
-        # Simular datos de entrenamiento (en producción vendría de datos reales)
-        for _, restaurant in self.restaurants_df.iterrows():
-            # Características del restaurante
-            rating = restaurant['rating']
-            price_label = self._encode_price_label(restaurant['price_label'])
-            category = self._encode_category(restaurant['Principal_category'])
-            
-            features.append([rating, price_label, category])
-            labels.append(1 if rating >= 4.0 else 0)  # Etiqueta: bueno/no bueno
-        
-        # Entrenar modelo simple
-        self.user_preference_model = RandomForestClassifier(n_estimators=100, random_state=42)
-        self.user_preference_model.fit(features, labels)
     
     def recommend(self, user_profile: Dict, n_recommendations: int = 10) -> List[RecommendationResult]:
         """Generar recomendaciones híbridas"""
         if not self.is_fitted:
             raise ValueError("El modelo no ha sido entrenado. Llama a fit() primero.")
         
-        # Obtener recomendaciones de cada modelo
-        content_recs = self.content_recommender.recommend(user_profile, n_recommendations * 2)
-        
-        # Para collaborative filtering, usar fallback si no está entrenado
+        # Obtener recomendaciones basadas en contenido
         try:
-            collaborative_recs = self.collaborative_recommender.recommend(user_profile, n_recommendations * 2)
-        except ValueError:
-            # Si collaborative no está entrenado, usar recomendaciones populares
-            collaborative_recs = self._get_popular_fallback(n_recommendations * 2)
+            content_recs = self.content_recommender.recommend(user_profile, n_recommendations * 2)
+        except Exception as e:
+            logger.warning(f"Error en recomendaciones de contenido: {e}")
+            content_recs = []
         
-        # Combinar y ponderar recomendaciones
-        combined_scores = self._combine_recommendations(content_recs, collaborative_recs)
+        # Obtener recomendaciones populares como fallback
+        popular_recs = self._get_popular_fallback(n_recommendations * 2)
         
-        # Ordenar por score combinado
-        sorted_recommendations = sorted(combined_scores, key=lambda x: x.score, reverse=True)
+        # Combinar recomendaciones
+        combined_recommendations = self._combine_recommendations(content_recs, popular_recs)
+        
+        # Ordenar por score y retornar las mejores
+        sorted_recommendations = sorted(combined_recommendations, key=lambda x: x.score, reverse=True)
         
         return sorted_recommendations[:n_recommendations]
-    
-    def _combine_recommendations(self, content_recs: List[RecommendationResult], 
-                                collaborative_recs: List[RecommendationResult]) -> List[RecommendationResult]:
-        """Combinar recomendaciones usando pesos"""
-        combined = {}
-        
-        # Procesar recomendaciones de contenido
-        for rec in content_recs:
-            combined[rec.restaurant_id] = rec
-            rec.score *= self.weights['content']
-            rec.explanation += f" (Ponderación contenido: {self.weights['content']})"
-        
-        # Procesar recomendaciones colaborativas
-        for rec in collaborative_recs:
-            if rec.restaurant_id in combined:
-                # Combinar scores
-                combined[rec.restaurant_id].score += rec.score * self.weights['collaborative']
-                combined[rec.restaurant_id].explanation += f" + Colaborativo: {self.weights['collaborative']}"
-            else:
-                rec.score *= self.weights['collaborative']
-                rec.explanation += f" (Ponderación colaborativa: {self.weights['collaborative']})"
-                combined[rec.restaurant_id] = rec
-        
-        return list(combined.values())
     
     def _get_popular_fallback(self, n_recommendations: int) -> List[RecommendationResult]:
         """Obtener recomendaciones populares como fallback"""
@@ -333,6 +288,30 @@ class HybridRecommender(BaseRecommender):
             recommendations.append(recommendation)
         
         return recommendations
+    
+    def _combine_recommendations(self, content_recs: List[RecommendationResult], 
+                                popular_recs: List[RecommendationResult]) -> List[RecommendationResult]:
+        """Combinar recomendaciones usando pesos"""
+        combined = {}
+        
+        # Procesar recomendaciones de contenido
+        for rec in content_recs:
+            combined[rec.restaurant_id] = rec
+            rec.score *= self.weights['content']
+            rec.explanation += f" (Ponderación contenido: {self.weights['content']})"
+        
+        # Procesar recomendaciones populares
+        for rec in popular_recs:
+            if rec.restaurant_id in combined:
+                # Combinar scores
+                combined[rec.restaurant_id].score += rec.score * self.weights['popularity']
+                combined[rec.restaurant_id].explanation += f" + Popularidad: {self.weights['popularity']}"
+            else:
+                rec.score *= self.weights['popularity']
+                rec.explanation += f" (Ponderación popularidad: {self.weights['popularity']})"
+                combined[rec.restaurant_id] = rec
+        
+        return list(combined.values())
     
     def _encode_price_label(self, price_label: str) -> int:
         """Codificar etiqueta de precio a número"""

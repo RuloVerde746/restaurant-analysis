@@ -15,7 +15,8 @@ import sys
 import os
 
 # Agregar rutas del proyecto
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, project_root)
 
 # Importaciones del proyecto
 from src.sistema_recomendacion import RestaurantRecommender, interactive_recommendation_system
@@ -36,6 +37,7 @@ st.markdown("""
 <style>
     .main-header {
         font-size: 2.5rem;
+        font-weight: bold;
         color: #1f77b4;
         text-align: center;
         margin-bottom: 2rem;
@@ -47,11 +49,41 @@ st.markdown("""
         margin: 0.5rem 0;
     }
     .recommendation-card {
-        background-color: #e8f4f8;
-        padding: 1rem;
-        border-radius: 10px;
-        margin: 0.5rem 0;
+        background-color: #f8f9fa;
+        padding: 0.8rem;
+        border-radius: 8px;
+        margin: 0.3rem 0;
         border-left: 4px solid #1f77b4;
+        border: 1px solid #e9ecef;
+    }
+    .recommendation-card h3 {
+        font-size: 1.1rem !important;
+        margin: 0.2rem 0 !important;
+        font-weight: 600 !important;
+        color: #2c3e50 !important;
+    }
+    .recommendation-card p {
+        font-size: 0.9rem !important;
+        margin: 0.1rem 0 !important;
+        color: #495057 !important;
+    }
+    .stMetric {
+        background-color: #ffffff !important;
+        border: 1px solid #dee2e6 !important;
+        padding: 0.5rem !important;
+        border-radius: 6px !important;
+        margin: 0.2rem 0 !important;
+    }
+    .stMetric label {
+        font-size: 0.8rem !important;
+        color: #6c757d !important;
+    }
+    .stMetric div {
+        font-size: 1rem !important;
+        font-weight: 600 !important;
+    }
+    div[data-testid="stVerticalBlock"] > div[style*="flex-direction: column"] > div > div > div {
+        padding: 0.2rem 0 !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -61,8 +93,10 @@ st.markdown("""
 def load_data():
     """Cargar y cachear datos"""
     try:
-        restaurants_df = load_data_safe('Avances/yelp_chicago_restaurants.csv')
-        customers_df = load_data_safe('Avances/clientes_chicago.csv')
+        restaurants_path = os.path.join(project_root, 'Avances', 'yelp_chicago_restaurants.csv')
+        customers_path = os.path.join(project_root, 'Avances', 'clientes_chicago.csv')
+        restaurants_df = load_data_safe(restaurants_path)
+        customers_df = load_data_safe(customers_path)
         return restaurants_df, customers_df
     except Exception as e:
         st.error(f"Error cargando datos: {e}")
@@ -70,16 +104,12 @@ def load_data():
 
 @st.cache_resource
 def initialize_recommenders(restaurants_df):
-    """Inicializar y cachear recomendadores"""
+    """Inicializar y cachear recomendadores (solo clásico)"""
     try:
-        # Recomendador clásico
+        # Solo el recomendador clásico (confiable y probado)
         classic_recommender = RestaurantRecommender(restaurants_df)
         
-        # Recomendador híbrido ML
-        hybrid_recommender = create_recommender('hybrid', restaurants_df)
-        hybrid_recommender.fit()
-        
-        return classic_recommender, hybrid_recommender
+        return classic_recommender, None
     except Exception as e:
         st.error(f"Error inicializando recomendadores: {e}")
         return None, None
@@ -88,7 +118,7 @@ def main():
     """Función principal del dashboard"""
     
     # Título principal
-    st.markdown('<h1 class="main-header">🍽️ Restaurant Recommendation Dashboard</h1>', unsafe_allow_html=True)
+    st.markdown('<h1 class="main-header">Restaurant Recommendation Dashboard</h1>', unsafe_allow_html=True)
     
     # Cargar datos
     restaurants_df, customers_df = load_data()
@@ -97,63 +127,63 @@ def main():
         st.error("No se pudieron cargar los datos. Por favor verifica los archivos.")
         return
     
-    # Inicializar recomendadores
-    classic_recommender, hybrid_recommender = initialize_recommenders(restaurants_df)
+    # Inicializar recomendadores (solo clásico)
+    classic_recommender, _ = initialize_recommenders(restaurants_df)
     
     # Sidebar para navegación
-    st.sidebar.title("📋 Navegación")
+    st.sidebar.title("Navegación")
     page = st.sidebar.selectbox(
         "Selecciona una página:",
-        ["🏠 Inicio", "🎯 Recomendaciones", "📊 Análisis", "🔍 Explorar Datos", "⚙️ Configuración"]
+        ["Inicio", "Recomendaciones", "Análisis", "Explorar Datos", "Configuración"]
     )
     
     # Mostrar contenido según página seleccionada
-    if page == "🏠 Inicio":
+    if page == "Inicio":
         show_home_page(restaurants_df, customers_df)
-    elif page == "🎯 Recomendaciones":
-        show_recommendations_page(classic_recommender, hybrid_recommender, customers_df)
-    elif page == "📊 Análisis":
+    elif page == "Recomendaciones":
+        show_recommendations_page(classic_recommender, customers_df)
+    elif page == "Análisis":
         show_analysis_page(restaurants_df, customers_df)
-    elif page == "🔍 Explorar Datos":
+    elif page == "Explorar Datos":
         show_data_exploration_page(restaurants_df, customers_df)
-    elif page == "⚙️ Configuración":
+    elif page == "Configuración":
         show_settings_page()
 
 def show_home_page(restaurants_df, customers_df):
     """Página de inicio con métricas principales"""
     
-    st.header("📊 Panel de Control Principal")
+    st.header("Panel de Control Principal")
     
     # Métricas principales
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
         st.markdown('<div class="metric-card">', unsafe_allow_html=True)
-        st.metric("🍽️ Total Restaurantes", len(restaurants_df))
+        st.metric("Total Restaurantes", len(restaurants_df))
         st.markdown('</div>', unsafe_allow_html=True)
     
     with col2:
         st.markdown('<div class="metric-card">', unsafe_allow_html=True)
-        st.metric("👥 Total Clientes", len(customers_df))
+        st.metric("Total Clientes", len(customers_df))
         st.markdown('</div>', unsafe_allow_html=True)
     
     with col3:
         st.markdown('<div class="metric-card">', unsafe_allow_html=True)
         avg_rating = restaurants_df['rating'].mean()
-        st.metric("⭐ Calificación Promedio", f"{avg_rating:.2f}")
+        st.metric("Calificación Promedio", f"{avg_rating:.2f}")
         st.markdown('</div>', unsafe_allow_html=True)
     
     with col4:
         st.markdown('<div class="metric-card">', unsafe_allow_html=True)
         total_categories = restaurants_df['Principal_category'].nunique()
-        st.metric("🍴 Categorías Únicas", total_categories)
+        st.metric("Categorías Únicas", total_categories)
         st.markdown('</div>', unsafe_allow_html=True)
     
     # Gráficos principales
     col1, col2 = st.columns(2)
     
     with col1:
-        st.subheader("📈 Distribución de Calificaciones")
+        st.subheader("Distribución de Calificaciones")
         fig = px.histogram(
             restaurants_df, 
             x='rating', 
@@ -165,7 +195,7 @@ def show_home_page(restaurants_df, customers_df):
         st.plotly_chart(fig, use_container_width=True)
     
     with col2:
-        st.subheader("💰 Distribución de Precios")
+        st.subheader("Distribución de Precios")
         price_counts = restaurants_df['price_label'].value_counts()
         fig = px.pie(
             values=price_counts.values,
@@ -177,7 +207,7 @@ def show_home_page(restaurants_df, customers_df):
         st.plotly_chart(fig, use_container_width=True)
     
     # Top categorías
-    st.subheader("🏆 Top 10 Categorías de Restaurantes")
+    st.subheader("Top 10 Categorías de Restaurantes")
     top_categories = restaurants_df['Principal_category'].value_counts().head(10)
     
     fig = px.bar(
@@ -191,17 +221,17 @@ def show_home_page(restaurants_df, customers_df):
     fig.update_layout(height=500, xaxis_title="Número de Restaurantes")
     st.plotly_chart(fig, use_container_width=True)
 
-def show_recommendations_page(classic_recommender, hybrid_recommender, customers_df):
-    """Página de recomendaciones personalizadas"""
+def show_recommendations_page(classic_recommender, customers_df):
+    """Página de recomendaciones personalizadas (solo clásico)"""
     
-    st.header("🎯 Sistema de Recomendaciones")
+    st.header("Sistema de Recomendaciones")
     
-    if classic_recommender is None or hybrid_recommender is None:
-        st.error("Los recomendadores no están disponibles.")
+    if classic_recommender is None:
+        st.error("El recomendador no está disponible.")
         return
     
     # Formulario de perfil de usuario
-    st.subheader("👤 Configura tu Perfil")
+    st.subheader("Configura tu Perfil")
     
     col1, col2 = st.columns(2)
     
@@ -234,86 +264,77 @@ def show_recommendations_page(classic_recommender, hybrid_recommender, customers
             help="Calificación mínima aceptable para los restaurantes"
         )
     
-    # Tipo de recomendador
-    recommender_type = st.radio(
-        "Tipo de Algoritmo",
-        ['Clásico', 'Híbrido (ML)'],
-        help="Elige el tipo de algoritmo de recomendación"
-    )
+    # Usar solo el recomendador clásico (funcional y confiable)
+    recommender_type = 'Clásico'
     
     # Botón de recomendación
-    if st.button("🚀 Obtener Recomendaciones", type="primary"):
+    if st.button("Obtener Recomendaciones", type="primary"):
         
         # Spinner mientras se procesa
         with st.spinner("Generando recomendaciones personalizadas..."):
             
             try:
-                # Seleccionar recomendador
-                recommender = classic_recommender if recommender_type == 'Clásico' else hybrid_recommender
+                # Usar solo el recomendador clásico (confiable y probado)
+                recommender = classic_recommender
                 
-                # Generar recomendaciones
-                if recommender_type == 'Clásico':
-                    recommendations_df = recommender.recommend_restaurants(
-                        consume_licor=consume_licor,
-                        estrato_socioeconomico=estrato,
-                        min_rating=min_rating,
-                        n_recommendations=5,
-                        preferencia_alimenticia=preferencia
-                    )
-                    
-                    # Mostrar recomendaciones
-                    st.subheader(f"🎉 Recomendaciones ({recommender_type})")
-                    
-                    for i, (_, restaurant) in enumerate(recommendations_df.iterrows(), 1):
-                        with st.container():
-                            st.markdown(f'<div class="recommendation-card">', unsafe_allow_html=True)
-                            col1, col2, col3 = st.columns([3, 1, 1])
-                            
-                            with col1:
-                                st.markdown(f"### {i}. {restaurant['name']}")
-                                st.write(f"🍴 **Categoría:** {restaurant['Principal_category']}")
-                                if restaurant['Secondary_category'] != 'No especificado':
-                                    st.write(f"🥘 **Secundaria:** {restaurant['Secondary_category']}")
-                            
-                            with col2:
-                                st.metric("⭐", f"{restaurant['rating']}", delta=None)
-                            
-                            with col3:
-                                st.metric("💰", restaurant['price_label'], delta=None)
-                            
-                            st.markdown('</div>', unsafe_allow_html=True)
-                            st.divider()
+                # Generar recomendaciones usando solo el sistema clásico
+                recommendations_df = recommender.recommend_restaurants(
+                    consume_licor=consume_licor,
+                    estrato_socioeconomico=estrato,
+                    min_rating=min_rating,
+                    n_recommendations=5,
+                    preferencia_alimenticia=preferencia
+                )
                 
-                else:  # Recomendador híbrido
-                    user_profile = {
-                        'estrato_socioeconomico': estrato,
-                        'consume_licor': consume_licor,
-                        'preferencia_alimenticia': preferencia
-                    }
+                # Mostrar recomendaciones
+                st.subheader("Recomendaciones Personalizadas")
+                
+                # Mostrar recomendaciones con diseño compacto
+                for i, (_, restaurant) in enumerate(recommendations_df.iterrows(), 1):
+                    st.markdown(f'<div class="recommendation-card">', unsafe_allow_html=True)
                     
-                    recommendations = recommender.recommend(user_profile, n_recommendations=5)
+                    # Diseño más compacto con columnas ajustadas
+                    col1, col2, col3, col4 = st.columns([3, 1, 1, 0.5])
                     
-                    st.subheader(f"🎉 Recomendaciones ({recommender_type})")
+                    with col1:
+                        # Nombre más pequeño y compacto
+                        st.markdown(f'<h3 style="font-size: 1.1rem; margin: 0.2rem 0;">{i}. {restaurant["name"]}</h3>', unsafe_allow_html=True)
+                        
+                        # Información compacta en una línea
+                        category_text = restaurant['Principal_category']
+                        if restaurant['Secondary_category'] != 'No especificado':
+                            category_text += f" • {restaurant['Secondary_category']}"
+                        st.markdown(f'<p style="font-size: 0.85rem; margin: 0.1rem 0; color: #6c757d;">{category_text}</p>', unsafe_allow_html=True)
                     
-                    for i, rec in enumerate(recommendations, 1):
-                        with st.container():
-                            st.markdown(f'<div class="recommendation-card">', unsafe_allow_html=True)
-                            col1, col2, col3 = st.columns([3, 1, 1])
-                            
-                            with col1:
-                                st.markdown(f"### {i}. {rec.name}")
-                                st.write(f"🍴 **Categoría:** {rec.category}")
-                                st.write(f"💡 **Por qué:** {rec.explanation}")
-                                st.progress(rec.confidence / 100, text=f"Confianza: {rec.confidence:.1f}%")
-                            
-                            with col2:
-                                st.metric("⭐", f"{rec.score:.2f}", delta=None)
-                            
-                            with col3:
-                                st.metric("💰", rec.price_range, delta=None)
-                            
-                            st.markdown('</div>', unsafe_allow_html=True)
-                            st.divider()
+                    with col2:
+                        # Rating más compacto
+                        st.markdown(f'''
+                        <div style="text-align: center; padding: 0.3rem; background: #f8f9fa; border-radius: 6px; border: 1px solid #dee2e6;">
+                            <div style="font-size: 0.75rem; color: #6c757d; margin: 0;">Rating</div>
+                            <div style="font-size: 1rem; font-weight: 600; color: #2c3e50; margin: 0;">{restaurant["rating"]}</div>
+                        </div>
+                        ''', unsafe_allow_html=True)
+                    
+                    with col3:
+                        # Precio más compacto
+                        price_value = restaurant['price_label'] if 'price_label' in restaurant and restaurant['price_label'] != 'No especificado' else 'No disp.'
+                        st.markdown(f'''
+                        <div style="text-align: center; padding: 0.3rem; background: #f8f9fa; border-radius: 6px; border: 1px solid #dee2e6;">
+                            <div style="font-size: 0.75rem; color: #6c757d; margin: 0;">Precio</div>
+                            <div style="font-size: 0.85rem; font-weight: 600; color: #2c3e50; margin: 0;">{price_value}</div>
+                        </div>
+                        ''', unsafe_allow_html=True)
+                    
+                    with col4:
+                        # Badge de rating visual
+                        rating_color = '#28a745' if restaurant['rating'] >= 4.5 else '#ffc107' if restaurant['rating'] >= 4.0 else '#dc3545'
+                        st.markdown(f'''
+                        <div style="text-align: center; padding: 0.3rem;">
+                            <div style="width: 12px; height: 12px; background: {rating_color}; border-radius: 50%; margin: 0 auto;"></div>
+                        </div>
+                        ''', unsafe_allow_html=True)
+                    
+                    st.markdown('</div>', unsafe_allow_html=True)
             
             except Exception as e:
                 st.error(f"Error generando recomendaciones: {e}")

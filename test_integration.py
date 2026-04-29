@@ -9,7 +9,7 @@ from src.utils import load_data_safe
 
 def test_complete_integration():
     """Test completo de integración"""
-    print('🧪 Iniciando pruebas de integración completas...')
+    print('Iniciando pruebas de integracion completas...')
     
     try:
         # 1. Cargar datos

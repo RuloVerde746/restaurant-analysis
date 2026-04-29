@@ -14,6 +14,12 @@ import logging
 from contextlib import asynccontextmanager
 
 # Importaciones del proyecto
+import sys
+import os
+# Agregar el directorio raíz del proyecto al path
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, project_root)
+
 from src.sistema_recomendacion import RestaurantRecommender
 from src.utils import load_data_safe, validate_data_quality
 from config import config
@@ -36,7 +42,9 @@ async def lifespan(app: FastAPI):
     
     try:
         # Cargar datos y inicializar recomendador
-        restaurants_df = load_data_safe('Avances/yelp_chicago_restaurants.csv')
+        data_path = os.path.join(project_root, 'Avances', 'yelp_chicago_restaurants.csv')
+        logger.info(f"Intentando cargar datos desde: {data_path}")
+        restaurants_df = load_data_safe(data_path)
         recommender = RestaurantRecommender(restaurants_df)
         
         logger.info(f"API iniciada exitosamente con {len(restaurants_df)} restaurantes")

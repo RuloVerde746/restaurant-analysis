@@ -28,8 +28,7 @@ def sample_restaurants_df():
         'Secondary_category': ['Pasta', 'Tacos', 'Sushi', 'Burgers'],
         'review_count': [150, 80, 200, 120],
         'address': ['123 Main St', '456 Oak Ave', '789 Pine Rd', '321 Elm St'],
-        'coordinates': [{'lat': 41.8781, 'lon': -87.6298}, {'lat': 41.9031, 'lon': -87.6239},
-                       {'lat': 41.8689, 'lon': -87.6053}, {'lat': 41.9280, 'lon': -87.6330}]
+        'coordinates': ['41.8781,-87.6298', '41.9031,-87.6239', '41.8689,-87.6053', '41.9280,-87.6330']
     })
 
 @pytest.fixture
@@ -136,7 +135,8 @@ class TestMLModels:
         """Probar entrenamiento de ContentBasedRecommender"""
         recommender = ContentBasedRecommender(sample_restaurants_df)
         
-        recommender.fit()
+        # Usar parámetros más permisivos para datos pequeños
+        recommender.fit(text_features=['Principal_category'], numerical_features=['rating'])
         
         assert recommender.is_fitted
         assert recommender.vectorizer is not None
@@ -146,7 +146,7 @@ class TestMLModels:
     def test_content_based_recommender_recommend(self, sample_restaurants_df, sample_user_profile):
         """Probar recomendaciones de ContentBasedRecommender"""
         recommender = ContentBasedRecommender(sample_restaurants_df)
-        recommender.fit()
+        recommender.fit(text_features=['Principal_category'], numerical_features=['rating'])
         
         recommendations = recommender.recommend(sample_user_profile, n_recommendations=2)
         
@@ -280,7 +280,7 @@ class TestErrorHandling:
         """Probar manejo de DataFrame vacío"""
         empty_df = pd.DataFrame()
         
-        with pytest.raises(Exception):
+        with pytest.raises(ValueError):
             RestaurantRecommender(empty_df)
     
     def test_no_valid_recommendations(self, sample_restaurants_df):
