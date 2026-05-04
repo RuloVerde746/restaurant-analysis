@@ -1,43 +1,140 @@
-# 🍽️ Análisis de Clientes y Restaurantes - Chicago
+# 🍽️ Restaurant Recommendation System - Chicago
 
 ## 📊 Descripción del Proyecto
 
-Proyecto completo de análisis de datos enfocado en el estudio de patrones de consumo de clientes y restaurantes en Chicago, Estados Unidos. Incluye desde análisis exploratorio hasta un sistema de recomendación personalizado basado en características demográficas y preferencias alimenticias.
+Sistema completo de recomendación de restaurantes para Chicago con API REST, dashboard interactivo y contenerización Docker. Incluye análisis de datos y sistema de recomendación personalizado basado en preferencias alimenticias y perfil socioeconómico.
 
-## 🎯 Objetivos
+## 🚀 Características Principales
 
-- Analizar patrones de consumo de restaurantes en Chicago
-- Identificar correlaciones entre perfil socioeconómico y hábitos alimenticios
-- Desarrollar un sistema de recomendación personalizado
-- Proporcionar insights para decisiones de negocio en el sector restaurantero
+- **API REST** con FastAPI para recomendaciones personalizadas
+- **Dashboard interactivo** con Streamlit para exploración visual
+- **Sistema de recomendación** basado en reglas de negocio funcionales
+- **Docker completo** para despliegue en producción
+- **Datos reales** de restaurantes de Chicago (Yelp API)
+
+## 🎯 Funcionalidades
+
+- Recomendaciones personalizadas según estrato y preferencias
+- Filtrado por rating y categorías alimenticias
+- Visualización interactiva de datos y resultados
+- API RESTful con 5 endpoints funcionales
+- Despliegue listo para producción con Docker
 
 ## 📂 Estructura del Proyecto
 
 ```
 ├── README.md                          # Documentación principal
-├── Documentacion/                     # Documentación detallada
-│   ├── README.md                      # Guía de ejecución
-│   └── recomendaciones.md             # Hallazgos y conclusiones
-├── Avances/                           # Análisis desarrollados
-│   ├── Analisis_Avance_Final.ipynb    # Análisis principal + sistema recomendación
-│   ├── Avance_API_Yelp.ipynb          # Procesamiento API Yelp
-│   └── Avance_EDA.ipynb               # Análisis exploratorio de datos
-├── Datos/                             # Conjuntos de datos
-│   ├── base_datos_restaurantes_USA_v2.csv
-│   ├── clientes_chicago.csv
-│   └── yelp_chicago_restaurants.csv
-├── requirements.txt                   # Dependencias del proyecto
-├── .env.example                       # Variables de entorno ejemplo
+├── api/                               # API REST FastAPI
+│   ├── main.py                        # Endpoints y lógica
+│   └── requirements.txt              # Dependencias API
+├── dashboard/                         # Dashboard Streamlit
+│   ├── app.py                         # Interfaz web
+│   └── requirements.txt              # Dependencias dashboard
+├── docker/                            # Configuración Docker
+│   ├── Dockerfile                     # Multi-stage build
+│   └── docker-compose.yml            # 4 servicios orquestados
+├── src/                               # Sistema de recomendación
+│   ├── sistema_recomendacion.py       # Lógica principal
+│   ├── ml_models.py                   # Modelos ML (simplificado)
+│   └── utils.py                       # Utilidades
+├── tests/                             # Tests automatizados
+│   └── test_recommender.py            # Tests unitarios
+├── Avances/                           # Datos de restaurantes
+│   ├── yelp_chicago_restaurants.csv   # Datos principales
+│   └── clientes_chicago.csv           # Datos de clientes
+├── requirements.txt                   # Dependencias generales
+└── .env.example                       # Variables de entorno
 └── .gitignore                         # Archivos ignorados por Git
+```
+
+## � Ejecución Rápida
+
+### **Opción 1: Ejecución Local**
+
+#### **1. Instalar Dependencias**
+```bash
+pip install -r requirements.txt
+pip install -r api/requirements.txt
+pip install -r dashboard/requirements.txt
+```
+
+#### **2. Iniciar API**
+```bash
+cd api
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+**Acceso:** http://localhost:8000/docs
+
+#### **3. Iniciar Dashboard**
+```bash
+cd dashboard
+streamlit run app.py --server.port 8501
+```
+**Acceso:** http://localhost:8501
+
+### **Opción 2: Docker (Producción)**
+
+#### **1. Construir y Ejecutar**
+```bash
+cd docker
+docker-compose build
+docker-compose up -d
+```
+
+#### **2. Verificar Servicios**
+```bash
+docker-compose ps
+# API: http://localhost:8000
+# Dashboard: http://localhost:8501
+# Nginx: http://localhost:80
+```
+
+## 🧪 Probar API
+
+### **Ejemplo de Uso**
+```bash
+# PowerShell (Windows)
+$headers = @{
+    "Content-Type" = "application/json"
+}
+$body = @{
+    user_profile = @{
+        estrato_socioeconomico = "medio"
+        consume_licor = "Sí"
+        preferencia_alimenticia = "Carnes"
+    }
+    min_rating = 4.0
+    n_recommendations = 3
+} | ConvertTo-Json
+
+$response = Invoke-WebRequest -Uri "http://localhost:8000/recommendations" -Method POST -Headers $headers -Body $body
+$response.Content
+```
+
+### **Respuesta Esperada**
+```json
+{
+  "recommendations": [
+    {
+      "name": "No Vacancy",
+      "rating": 4.6,
+      "price_label": "Precio accesible",
+      "principal_category": "New American"
+    }
+  ],
+  "total_count": 3,
+  "processing_time_ms": 150
+}
 ```
 
 ## 🛠️ Tecnologías Utilizadas
 
-- **Python 3.8+**
-- **Pandas** - Manipulación y análisis de datos
+- **Python 3.11+**
+- **FastAPI** - API REST
+- **Streamlit** - Dashboard web
+- **Docker** - Contenerización
+- **Pandas** - Manipulación de datos
 - **NumPy** - Cálculos numéricos
-- **Matplotlib** - Visualización de datos
-- **Seaborn** - Visualizaciones estadísticas
 - **Jupyter Notebook** - Análisis interactivo
 
 ## 🚀 Configuración del Entorno

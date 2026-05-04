@@ -327,11 +327,15 @@ def validate_data_quality(df: pd.DataFrame) -> Dict[str, Any]:
     Returns:
         Diccionario con métricas de calidad
     """
+    # Excluir columnas con tipos no hashables para duplicated()
+    hashable_cols = df.select_dtypes(exclude=['object']).columns
+    duplicate_count = df.duplicated(subset=hashable_cols if len(hashable_cols) > 0 else None).sum()
+    
     quality_report = {
         'total_rows': len(df),
         'total_columns': len(df.columns),
-        'duplicate_rows': df.duplicated().sum(),
-        'duplicate_percentage': (df.duplicated().sum() / len(df)) * 100,
+        'duplicate_rows': duplicate_count,
+        'duplicate_percentage': (duplicate_count / len(df)) * 100,
         'null_values': df.isnull().sum().sum(),
         'null_percentage': (df.isnull().sum().sum() / (len(df) * len(df.columns))) * 100,
         'numeric_columns': df.select_dtypes(include=[np.number]).columns.tolist(),
